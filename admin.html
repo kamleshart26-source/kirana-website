@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Panel – प्रोडक्ट मैनेजमेंट</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+    }
+
+    /* LOGIN */
+    #loginScreen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; background: linear-gradient(135deg, #1f2937 0%, #374151 100%);
+    }
+    .login-box {
+      background: #fff; border-radius: 12px; padding: 32px; width: 90%; max-width: 380px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+    .login-box h2 { text-align: center; margin-bottom: 20px; color: #1f2937; }
+    .login-box input {
+      width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px;
+      font-size: 15px; margin-bottom: 12px;
+    }
+    .login-box button {
+      width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none;
+      border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600;
+    }
+    .login-box button:hover { background: #1d4ed8; }
+    .login-error { color: #dc2626; font-size: 13px; text-align: center; margin-top: 8px; display: none; }
+
+    /* MAIN LAYOUT */
+    #adminPanel { display: none; }
+    .topbar {
+      background: #1f2937; color: #fff; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar h1 { font-size: 18px; }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;
+      font-size: 13px; font-weight: 600;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-secondary { background: #6b7280; color: #fff; }
+    .btn-secondary:hover { background: #4b5563; }
+    .btn-outline {
+      background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.3);
+    }
+    .btn-outline:hover { background: rgba(255,255,255,0.1); }
+
+    /* CONTENT */
+    .content { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+    /* SEARCH + FILTERS */
+    .toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;
+      align-items: center;
+    }
+    .toolbar input, .toolbar select {
+      padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px;
+      font-size: 14px; background: #fff;
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .toolbar select { min-width: 140px; }
+
+    /* STATS */
+    .stats {
+      display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .stat-card {
+      background: #fff; border-radius: 10px; padding: 14px 20px;
+      flex: 1; min-width: 120px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .stat-card .num { font-size: 28px; font-weight: 700; color: #2563eb; }
+    .stat-card .label { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+    /* PRODUCT TABLE */
+    .table-wrap {
+      background: #fff; border-radius: 10px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: #f9fafb; position: sticky; top: 56px; z-index: 10; }
+    th { padding: 10px 12px; text-align: left; font-weight: 600; color: #374151; border-bottom: 2px solid #e5e7eb; white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+    tr:hover { background: #f0f7ff; }
+    .prod-img { width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: #f3f4f6; }
+    .stock-in { color: #059669; font-weight: 600; }
+    .stock-out { color: #dc2626; font-weight: 600; }
+    .actions-cell { white-space: nowrap; }
+    .actions-cell button { margin-right: 4px; padding: 5px 10px; font-size: 12px; }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 200; align-items: flex-start; justify-content: center;
+      overflow-y: auto; padding: 40px 16px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; width: 100%; max-width: 700px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid #e5e7eb;
+    }
+    .modal-header h3 { font-size: 17px; }
+    .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #6b7280; }
+    .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+    .modal-footer { padding: 12px 20px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* FORM */
+    .form-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 12px 20px;
+      border-radius: 8px; color: #fff; font-size: 14px; font-weight: 500;
+      z-index: 300; transform: translateY(100px); opacity: 0;
+      transition: all 0.3s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: #059669; }
+    .toast.error { background: #dc2626; }
+
+    /* PAGINATION */
+    .pagination {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 16px; flex-wrap: wrap;
+    }
+    .pagination button {
+      padding: 6px 12px; border: 1px solid #d1d5db; background: #fff;
+      border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .pagination button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pagination button:disabled { opacity: 0.4; cursor: default; }
+
+    /* LOADING */
+    .loading { text-align: center; padding: 40px; color: #6b7280; }
+    .spinner {
+      display: inline-block; width: 32px; height: 32px;
+      border: 3px solid #e5e7eb; border-top-color: #2563eb;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* RESPONSIVE */
+    @media (max-width: 700px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .topbar h1 { font-size: 15px; }
+      .stats { gap: 8px; }
+      .stat-card { min-width: 80px; padding: 10px 12px; }
+      .stat-card .num { font-size: 22px; }
+      th, td { padding: 8px 6px; font-size: 12px; }
+      .hide-mobile { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h2>🔐 Admin Login</h2>
+    <input type="password" id="loginPass" placeholder="पासवर्ड डालें" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Login</button>
+    <div class="login-error" id="loginError">गलत पासवर्ड! फिर कोशिश करें।</div>
+  </div>
+</div>
+
+<!-- ===== ADMIN PANEL ===== -->
+<div id="adminPanel">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <h1>Admin Panel – प्रोडक्ट मैनेजमेंट</h1>
+    <div class="topbar-actions">
+      <button class="btn btn-success" onclick="openAddModal()">+ नया प्रोडक्ट</button>
+      <button class="btn btn-outline" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">कुल प्रोडक्ट</div></div>
+      <div class="stat-card"><div class="num" id="statInStock">0</div><div class="label">स्टॉक में</div></div>
+      <div class="stat-card"><div class="num" id="statOutStock">0</div><div class="label">स्टॉक खत्म</div></div>
+      <div class="stat-card"><div class="num" id="statCategories">0</div><div class="label">कैटेगरी</div></div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <input type="text" id="searchBox" placeholder="प्रोडक्ट खोजें (नाम / ID)..." oninput="filterAndRender()">
+      <select id="filterCategory" onchange="filterAndRender()">
+        <option value="">सभी कैटेगरी</option>
+      </select>
+      <select id="filterStock" onchange="filterAndRender()">
+        <option value="">सभी स्टॉक</option>
+        <option value="in">स्टॉक में</option>
+        <option value="out">स्टॉक खत्म</option>
+      </select>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>फोटो</th>
+            <th>नाम</th>
+            <th class="hide-mobile">ID</th>
+            <th>कीमत</th>
+            <th class="hide-mobile">यूनिट</th>
+            <th>कैटेगरी</th>
+            <th>स्टॉक</th>
+            <th>एक्शन</th>
+          </tr>
+        </thead>
+        <tbody id="productTableBody">
+          <tr><td colspan="8" class="loading"><div class="spinner"></div><br>लोड हो रहा है...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="pagination" id="pagination"></div>
+  </div>
+</div>
+
+<!-- ===== EDIT/ADD MODAL ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">प्रोडक्ट एडिट करें</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Product ID *</label>
+          <input type="text" id="fId" placeholder="e.g. atta-5kg">
+        </div>
+        <div class="form-group">
+          <label>नाम *</label>
+          <input type="text" id="fName" placeholder="प्रोडक्ट का नाम">
+        </div>
+        <div class="form-group">
+          <label>कीमत (₹)</label>
+          <input type="number" id="fPrice" placeholder="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>होलसेल कीमत (₹)</label>
+          <input type="number" id="fWholesalePrice" placeholder="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>MRP</label>
+          <input type="text" id="fMrp" placeholder="null or price">
+        </div>
+        <div class="form-group">
+          <label>टाइप</label>
+          <select id="fType">
+            <option value="weight">Weight (Kg)</option>
+            <option value="piece">Piece</option>
+            <option value="packet">Packet</option>
+            <option value="combo">Combo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>बेस यूनिट</label>
+          <input type="text" id="fBaseUnit" placeholder="Kg / pc / पैकेट">
+        </div>
+        <div class="form-group">
+          <label>Step</label>
+          <input type="number" id="fStep" placeholder="1" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>कैटेगरी</label>
+          <input type="text" id="fCategory" placeholder="sabji / grocery / dairy">
+        </div>
+        <div class="form-group">
+          <label>सबकैटेगरी</label>
+          <input type="text" id="fSubcategory" placeholder="">
+        </div>
+        <div class="form-group">
+          <label>स्टॉक</label>
+          <select id="fStock">
+            <option value="in">स्टॉक में (In Stock)</option>
+            <option value="out">स्टॉक खत्म (Out of Stock)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>इमेज पाथ</label>
+          <input type="text" id="fImage" placeholder="images/product.jpg">
+        </div>
+        <div class="form-group full">
+          <label>विवरण (Description)</label>
+          <textarea id="fDesc" placeholder="प्रोडक्ट का विवरण..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>सर्च कीवर्ड</label>
+          <input type="text" id="fSearch" placeholder="search keywords space separated">
+        </div>
+        <div class="form-group full">
+          <label>Hint (ग्राहक को दिखाई देने वाला)</label>
+          <input type="text" id="fHint" placeholder="">
+        </div>
+        <div class="form-group">
+          <label>Suggest (comma separated)</label>
+          <input type="text" id="fSuggest" placeholder="0.5, 1, 2">
+        </div>
+        <div class="form-group">
+          <label>Allow Custom Qty</label>
+          <select id="fAllowCustom">
+            <option value="true">हाँ</option>
+            <option value="false">नहीं</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>New Product</label>
+          <select id="fNew">
+            <option value="false">नहीं</option>
+            <option value="true">हाँ</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>New Date</label>
+          <input type="date" id="fNewDate">
+        </div>
+        <div class="form-group full">
+          <label>Price Tiers (JSON)</label>
+          <textarea id="fPriceTiers" placeholder='[{"minQty":1,"price":50}]'></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Wholesale Price Tiers (JSON)</label>
+          <textarea id="fWholesalePriceTiers" placeholder='[{"minQty":1,"price":40}]'></textarea>
+        </div>
+        <div class="form-group">
+          <label>Price Style</label>
+          <input type="text" id="fPriceStyle" placeholder="none">
+        </div>
+        <div class="form-group">
+          <label>Location Tag</label>
+          <input type="text" id="fLocationTag" placeholder="">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">रद्द करें</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveProduct()">सेव करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API_BASE = "/api/products";
+let adminPassword = "";
+let allProducts = [];
+let filteredProducts = [];
+let currentPage = 1;
+const PAGE_SIZE = 25;
+let editingId = null; // null = adding new
+
+// ===== LOGIN =====
+function doLogin() {
+  adminPassword = document.getElementById("loginPass").value.trim();
+  if (!adminPassword) return;
+  // Verify password by calling API
+  fetch(API_BASE, { headers: { "X-Admin-Password": adminPassword } })
+    .then(r => {
+      if (r.status === 401) throw new Error("wrong");
+      return r.json();
+    })
+    .then(data => {
+      allProducts = data;
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("adminPanel").style.display = "block";
+      sessionStorage.setItem("ap", adminPassword);
+      initPanel();
+    })
+    .catch(() => {
+      document.getElementById("loginError").style.display = "block";
+    });
+}
+
+function doLogout() {
+  sessionStorage.removeItem("ap");
+  adminPassword = "";
+  document.getElementById("adminPanel").style.display = "none";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("loginPass").value = "";
+}
+
+// Auto-login from session
+(function() {
+  const saved = sessionStorage.getItem("ap");
+  if (saved) {
+    document.getElementById("loginPass").value = saved;
+    doLogin();
+  }
+})();
+
+// ===== INIT =====
+function initPanel() {
+  updateStats();
+  populateCategoryFilter();
+  filterAndRender();
+}
+
+function updateStats() {
+  const inStock = allProducts.filter(p => (p.stock || "in") === "in").length;
+  const cats = new Set(allProducts.map(p => p.category).filter(Boolean));
+  document.getElementById("statTotal").textContent = allProducts.length;
+  document.getElementById("statInStock").textContent = inStock;
+  document.getElementById("statOutStock").textContent = allProducts.length - inStock;
+  document.getElementById("statCategories").textContent = cats.size;
+}
+
+function populateCategoryFilter() {
+  const cats = [...new Set(allProducts.map(p => p.category).filter(Boolean))].sort();
+  const sel = document.getElementById("filterCategory");
+  sel.innerHTML = '<option value="">सभी कैटेगरी</option>';
+  cats.forEach(c => {
+    sel.innerHTML += `<option value="${c}">${c}</option>`;
+  });
+}
+
+// ===== FILTER & RENDER =====
+function filterAndRender() {
+  const search = document.getElementById("searchBox").value.trim().toLowerCase();
+  const catFilter = document.getElementById("filterCategory").value;
+  const stockFilter = document.getElementById("filterStock").value;
+
+  filteredProducts = allProducts.filter(p => {
+    if (search && !p.name.toLowerCase().includes(search) && !p.id.toLowerCase().includes(search) && !(p.search || "").toLowerCase().includes(search)) return false;
+    if (catFilter && p.category !== catFilter) return false;
+    if (stockFilter && (p.stock || "in") !== stockFilter) return false;
+    return true;
+  });
+
+  currentPage = 1;
+  renderTable();
+  renderPagination();
+}
+
+function renderTable() {
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = filteredProducts.slice(start, start + PAGE_SIZE);
+  const tbody = document.getElementById("productTableBody");
+
+  if (pageItems.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:#6b7280;">कोई प्रोडक्ट नहीं मिला</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = pageItems.map(p => `
+    <tr>
+      <td><img class="prod-img" src="${p.image || ''}" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22><rect fill=%22%23e5e7eb%22 width=%2240%22 height=%2240%22/><text x=%2220%22 y=%2224%22 text-anchor=%22middle%22 fill=%22%239ca3af%22 font-size=%2214%22>?</text></svg>'"></td>
+      <td><strong>${p.name}</strong></td>
+      <td class="hide-mobile" style="color:#6b7280;font-size:11px;">${p.id}</td>
+      <td>₹${p.pricePerUnit || 0}</td>
+      <td class="hide-mobile">${p.baseUnit || '-'}</td>
+      <td><span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:4px;font-size:11px;">${p.category || '-'}</span></td>
+      <td><span class="${(p.stock||'in')==='in'?'stock-in':'stock-out'}">${(p.stock||'in')==='in'?'In Stock':'Out'}</span></td>
+      <td class="actions-cell">
+        <button class="btn btn-primary" onclick="openEditModal('${p.id}')">Edit</button>
+        <button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(filteredProducts.length / PAGE_SIZE);
+  const div = document.getElementById("pagination");
+  if (totalPages <= 1) { div.innerHTML = ""; return; }
+
+  let html = `<button ${currentPage===1?'disabled':''} onclick="goPage(${currentPage-1})">◀ Prev</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    if (totalPages > 7 && i > 3 && i < totalPages - 2 && Math.abs(i - currentPage) > 1) {
+      if (i === 4 || i === totalPages - 3) html += `<button disabled>...</button>`;
+      continue;
+    }
+    html += `<button class="${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  }
+  html += `<button ${currentPage===totalPages?'disabled':''} onclick="goPage(${currentPage+1})">Next ▶</button>`;
+  div.innerHTML = html;
+}
+
+function goPage(n) {
+  currentPage = n;
+  renderTable();
+  renderPagination();
+  window.scrollTo({ top: 200, behavior: "smooth" });
+}
+
+// ===== MODAL =====
+function openAddModal() {
+  editingId = null;
+  document.getElementById("modalTitle").textContent = "नया प्रोडक्ट जोड़ें";
+  document.getElementById("fId").disabled = false;
+  clearForm();
+  document.getElementById("modalOverlay").classList.add("active");
+}
+
+function openEditModal(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  editingId = id;
+  document.getElementById("modalTitle").textContent = "एडिट – " + p.name;
+  document.getElementById("fId").disabled = true;
+  fillForm(p);
+  document.getElementById("modalOverlay").classList.add("active");
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("active");
+}
+
+function clearForm() {
+  document.getElementById("fId").value = "";
+  document.getElementById("fName").value = "";
+  document.getElementById("fPrice").value = "";
+  document.getElementById("fWholesalePrice").value = "";
+  document.getElementById("fMrp").value = "";
+  document.getElementById("fType").value = "weight";
+  document.getElementById("fBaseUnit").value = "";
+  document.getElementById("fStep").value = "1";
+  document.getElementById("fCategory").value = "";
+  document.getElementById("fSubcategory").value = "";
+  document.getElementById("fStock").value = "in";
+  document.getElementById("fImage").value = "";
+  document.getElementById("fDesc").value = "";
+  document.getElementById("fSearch").value = "";
+  document.getElementById("fHint").value = "";
+  document.getElementById("fSuggest").value = "";
+  document.getElementById("fAllowCustom").value = "true";
+  document.getElementById("fNew").value = "false";
+  document.getElementById("fNewDate").value = "";
+  document.getElementById("fPriceTiers").value = "";
+  document.getElementById("fWholesalePriceTiers").value = "";
+  document.getElementById("fPriceStyle").value = "none";
+  document.getElementById("fLocationTag").value = "";
+}
+
+function fillForm(p) {
+  document.getElementById("fId").value = p.id || "";
+  document.getElementById("fName").value = p.name || "";
+  document.getElementById("fPrice").value = p.pricePerUnit || "";
+  document.getElementById("fWholesalePrice").value = p.wholesalePrice || "";
+  document.getElementById("fMrp").value = p.mrp === null || p.mrp === undefined ? "null" : p.mrp;
+  document.getElementById("fType").value = p.type || "weight";
+  document.getElementById("fBaseUnit").value = p.baseUnit || "";
+  document.getElementById("fStep").value = p.step || 1;
+  document.getElementById("fCategory").value = p.category || "";
+  document.getElementById("fSubcategory").value = p.subcategory || "";
+  document.getElementById("fStock").value = p.stock || "in";
+  document.getElementById("fImage").value = p.image || "";
+  document.getElementById("fDesc").value = p.desc || "";
+  document.getElementById("fSearch").value = p.search || "";
+  document.getElementById("fHint").value = p.hint || "";
+  document.getElementById("fSuggest").value = Array.isArray(p.suggest) ? p.suggest.join(", ") : "";
+  document.getElementById("fAllowCustom").value = p.allowCustom === false ? "false" : "true";
+  document.getElementById("fNew").value = p.new ? "true" : "false";
+  document.getElementById("fNewDate").value = p.newDate || "";
+  document.getElementById("fPriceTiers").value = Array.isArray(p.priceTiers) ? JSON.stringify(p.priceTiers) : "";
+  document.getElementById("fWholesalePriceTiers").value = Array.isArray(p.wholesalePriceTiers) ? JSON.stringify(p.wholesalePriceTiers) : "";
+  document.getElementById("fPriceStyle").value = p.priceStyle || "none";
+  document.getElementById("fLocationTag").value = p.locationTag || "";
+}
+
+function buildProductFromForm() {
+  const id = document.getElementById("fId").value.trim();
+  const name = document.getElementById("fName").value.trim();
+  if (!id || !name) { showToast("ID और नाम जरूरी है!", "error"); return null; }
+
+  const suggestStr = document.getElementById("fSuggest").value.trim();
+  let suggest = [];
+  if (suggestStr) {
+    suggest = suggestStr.split(",").map(s => parseFloat(s.trim())).filter(n => !isNaN(n));
+  }
+
+  let priceTiers = [];
+  try {
+    const pt = document.getElementById("fPriceTiers").value.trim();
+    if (pt) priceTiers = JSON.parse(pt);
+  } catch(e) { showToast("Price Tiers JSON गलत है", "error"); return null; }
+
+  let wholesalePriceTiers = [];
+  try {
+    const wt = document.getElementById("fWholesalePriceTiers").value.trim();
+    if (wt) wholesalePriceTiers = JSON.parse(wt);
+  } catch(e) { showToast("Wholesale Price Tiers JSON गलत है", "error"); return null; }
+
+  const mrpVal = document.getElementById("fMrp").value.trim();
+  let mrp = null;
+  if (mrpVal && mrpVal !== "null") mrp = isNaN(Number(mrpVal)) ? mrpVal : Number(mrpVal);
+
+  return {
+    id,
+    name,
+    pricePerUnit: parseFloat(document.getElementById("fPrice").value) || 0,
+    wholesalePrice: parseFloat(document.getElementById("fWholesalePrice").value) || 0,
+    mrp,
+    type: document.getElementById("fType").value,
+    baseUnit: document.getElementById("fBaseUnit").value.trim(),
+    step: parseFloat(document.getElementById("fStep").value) || 1,
+    category: document.getElementById("fCategory").value.trim(),
+    subcategory: document.getElementById("fSubcategory").value.trim(),
+    stock: document.getElementById("fStock").value,
+    image: document.getElementById("fImage").value.trim(),
+    desc: document.getElementById("fDesc").value.trim(),
+    search: document.getElementById("fSearch").value.trim(),
+    hint: document.getElementById("fHint").value.trim(),
+    suggest,
+    allowCustom: document.getElementById("fAllowCustom").value === "true",
+    new: document.getElementById("fNew").value === "true",
+    newDate: document.getElementById("fNewDate").value || "",
+    priceTiers,
+    wholesalePriceTiers,
+    priceStyle: document.getElementById("fPriceStyle").value.trim() || "none",
+    locationTag: document.getElementById("fLocationTag").value.trim(),
+  };
+}
+
+// ===== SAVE =====
+async function saveProduct() {
+  const product = buildProductFromForm();
+  if (!product) return;
+
+  const btn = document.getElementById("modalSaveBtn");
+  btn.disabled = true;
+  btn.textContent = "सेव हो रहा है...";
+
+  try {
+    let res;
+    if (editingId) {
+      // Update existing — merge all existing fields with form updates
+      const existing = allProducts.find(p => p.id === editingId);
+      const merged = existing ? { ...existing, ...product, id: editingId } : product;
+      res = await fetch(`${API_BASE}/${editingId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword },
+        body: JSON.stringify(merged),
+      });
+    } else {
+      // Add new
+      res = await fetch(API_BASE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Password": adminPassword },
+        body: JSON.stringify(product),
+      });
+    }
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Failed");
+    }
+
+    showToast(editingId ? "प्रोडक्ट अपडेट हो गया!" : "नया प्रोडक्ट जोड़ दिया गया!", "success");
+    closeModal();
+    await reloadProducts();
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "सेव करें";
+  }
+}
+
+// ===== DELETE =====
+async function deleteProduct(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!confirm(`क्या आप "${p ? p.name : id}" को डिलीट करना चाहते हैं?`)) return;
+
+  try {
+    const res = await fetch(`${API_BASE}/${id}`, {
+      method: "DELETE",
+      headers: { "X-Admin-Password": adminPassword },
+    });
+    if (!res.ok) throw new Error("Delete failed");
+    showToast("प्रोडक्ट डिलीट हो गया!", "success");
+    await reloadProducts();
+  } catch (e) {
+    showToast("Delete Error: " + e.message, "error");
+  }
+}
+
+// ===== RELOAD =====
+async function reloadProducts() {
+  try {
+    const res = await fetch(API_BASE, { headers: { "X-Admin-Password": adminPassword } });
+    allProducts = await res.json();
+    updateStats();
+    populateCategoryFilter();
+    filterAndRender();
+  } catch (e) {
+    showToast("Reload failed", "error");
+  }
+}
+
+// ===== TOAST =====
+function showToast(msg, type) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast " + type + " show";
+  setTimeout(() => { t.className = "toast"; }, 3000);
+}
+</script>
+</body>
+</html>
